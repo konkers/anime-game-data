@@ -24,6 +24,7 @@ impl Dimbreath {
         Ok(Self {
             client: reqwest::Client::builder()
                 .gzip(true)
+                .connect_timeout(std::time::Duration::from_secs(10))
                 .user_agent(USER_AGENT)
                 .build()?,
         })
@@ -49,17 +50,22 @@ impl GameDataSource for Dimbreath {
         let mut last_err = None;
         for base in [REPO_BASE_URL, REPO_FALLBACK_URL] {
             let url = format!("{base}/{git_ref}/{path}");
-            match self
-                .client
-                .get(&url)
-                .send()
-                .await
-                .with_context(|| format!("Failed to send request for {url}"))?
-                .json::<T>()
-                .await
-            {
+            let request = async {
+                self.client
+                    .get(&url)
+                    .send()
+                    .await
+                    .with_context(|| format!("Failed to send request for {url}"))?
+                    .json::<T>()
+                    .await
+                    .with_context(|| format!("Failed to parse {url}"))
+            };
+            match request.await {
                 Ok(value) => return Ok(value),
-                Err(e) => last_err = Some(anyhow::anyhow!("Failed to parse {url}: {e}")),
+                Err(e) => {
+                    eprintln!("{e} — trying fallback");
+                    last_err = Some(e);
+                }
             }
         }
         Err(last_err.unwrap())
