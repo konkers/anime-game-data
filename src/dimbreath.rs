@@ -8,23 +8,11 @@ const COMMITS_API_URL: &str = "https://api.github.com/repos/DimbreathBot/AnimeGa
 const REPO_BASE_URL: &str = "https://raw.githubusercontent.com/DimbreathBot/AnimeGameData";
 /// Fallback CDN used when raw.githubusercontent.com is unreachable (some networks/proxies).
 const REPO_FALLBACK_URL: &str = "https://cdn.jsdelivr.net/gh/DimbreathBot/AnimeGameData";
+const USER_AGENT: &str = "irminsul";
 
 #[derive(Debug, Deserialize)]
-#[allow(dead_code)]
 struct GitHubCommitEntry {
     sha: String,
-    short_id: String,
-    created_at: String,
-    parent_ids: Vec<String>,
-    title: String,
-    message: String,
-    author_name: Option<String>,
-    author_email: Option<String>,
-    author_date: Option<String>,
-    committer_name: Option<String>,
-    committer_email: Option<String>,
-    committed_date: Option<String>,
-    web_url: String,
 }
 
 pub struct Dimbreath {
@@ -34,7 +22,10 @@ pub struct Dimbreath {
 impl Dimbreath {
     pub fn new() -> Result<Self> {
         Ok(Self {
-            client: reqwest::Client::builder().gzip(true).build()?,
+            client: reqwest::Client::builder()
+                .gzip(true)
+                .user_agent(USER_AGENT)
+                .build()?,
         })
     }
 }
