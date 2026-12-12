@@ -56,6 +56,7 @@ impl GameDataSource for Dimbreath {
         let url = format!("{REPO_BASE_URL}/{git_ref}/{path}");
         self.client
             .get(&url)
+            .header("Cookie", "_gitlab_session=1")
             .send()
             .await
             .with_context(|| format!("Failed to send request for {url}"))?
